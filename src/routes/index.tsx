@@ -1,29 +1,79 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Users, UserCheck, Wallet, GraduationCap, ArrowUpRight, CalendarDays, Clock3, Plus, ChevronRight } from "lucide-react";
-import { PageHeading, Panel, StatusPill } from "@/components/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Users, UserCheck, Wallet, GraduationCap, ArrowUpRight, CalendarDays,
+  Clock3, Plus, ChevronRight, TrendingUp, AlertCircle, ReceiptText,
+} from "lucide-react";
+import { PageHeading, Panel, StatusPill, EmptyState } from "@/components/ui";
 import { demoStudents, demoPayments, demoGroups, formatHTG } from "@/lib/demo-data";
+import { getStudents, getGroups, getPayments } from "@/lib/data";
+import { useAuth } from "@/lib/auth";
+import type { Student, TrainingGroup, Payment } from "@/lib/types";
 
 export const Route = createFileRoute("/")({ component: DashboardPage });
 
 function DashboardPage() {
-  const paid = demoPayments.reduce((sum, p) => sum + p.amount, 0);
+  const { demoMode } = useAuth();
+  const [students, setStudents] = useState<Student[]>(demoMode ? demoStudents : []);
+  const [groups, setGroups] = useState<TrainingGroup[]>(demoMode ? demoGroups : []);
+  const [payments, setPayments] = useState<Payment[]>(demoMode ? demoPayments : []);
+  const [loading, setLoading] = useState(!demoMode);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (demoMode) return;
+    let active = true;
+    Promise.all([getStudents(), getGroups(), getPayments()])
+      .then(([nextStudents, nextGroups, nextPayments]) => {
+        if (!active) return;
+        setStudents(nextStudents);
+        setGroups(nextGroups);
+        setPayments(nextPayments);
+        setError(null);
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Impossible de charger les données du tableau de bord.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [demoMode]);
+
+  const activeStudents = students.filter((student) => student.status === "active").length;
+  const totalReceived = payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const totalExpected = students.length * 3000;
+  const outstanding = Math.max(0, totalExpected - totalReceived);
+  const activeGroups = groups.filter((group) => group.is_active).length;
+  const groupCounts = useMemo(() => groups.map((group) => ({
+    ...group,
+    enrolled: students.filter((student) => student.group_id === group.id && student.status === "active").length,
+  })), [groups, students]);
+  const recentStudents = [...students].sort((a, b) => b.enrolled_at.localeCompare(a.enrolled_at)).slice(0, 5);
+  const recentPayments = [...payments].sort((a, b) => b.paid_at.localeCompare(a.paid_at)).slice(0, 4);
+  const paymentNames = new Map(students.map((student) => [student.id, `${student.first_name} ${student.last_name}`]));
+
   const metrics = [
-    { label: "Étudiants inscrits", value: "05", note: "Données de démonstration", icon: Users, tone: "teal" },
-    { label: "Étudiants actifs", value: "04", note: "80 % des inscrits", icon: UserCheck, tone: "blue" },
-    { label: "Groupes actifs", value: "02", note: "Samedi et dimanche", icon: GraduationCap, tone: "violet" },
-    { label: "Paiements reçus", value: formatHTG(paid), note: "Exemple de données", icon: Wallet, tone: "amber" },
+    { label: "Étudiants inscrits", value: String(students.length), note: "Total des dossiers", icon: Users, tone: "teal" },
+    { label: "Étudiants actifs", value: String(activeStudents), note: `${students.length ? Math.round(activeStudents / students.length * 100) : 0} % des inscrits`, icon: UserCheck, tone: "blue" },
+    { label: "Groupes actifs", value: String(activeGroups), note: "Samedi et dimanche", icon: GraduationCap, tone: "violet" },
+    { label: "Paiements reçus", value: formatHTG(totalReceived), note: "Montant enregistré", icon: Wallet, tone: "amber" },
+    { label: "Montant restant", value: formatHTG(outstanding), note: "Sur la base des frais de 3 000 HTG", icon: AlertCircle, tone: "rose" },
+    { label: "Transactions", value: String(payments.length), note: "Paiements enregistrés", icon: ReceiptText, tone: "cyan" },
   ];
+
   return <div>
-    <PageHeading title="Tableau de bord" description="Vue d'ensemble de l'activité de votre institution." action={<button className="inline-flex items-center gap-2 rounded-xl bg-[#10243b] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#193958]"><Plus size={15}/> Nouvelle inscription</button>}/>
+    <PageHeading title="Tableau de bord" description="Vue d'ensemble de l'activité de votre institution." action={<Link to="/students" className="inline-flex items-center gap-2 rounded-xl bg-[#10243b] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#193958]"><Plus size={15}/> Nouvelle inscription</Link>}/>
+    {error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">Erreur de chargement : {error}</div>}
     <div className="mb-6 rounded-2xl bg-gradient-to-r from-[#10243b] to-[#1b5265] p-6 text-white md:p-8"><div className="flex flex-col justify-between gap-5 md:flex-row md:items-center"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#8be0d7]">Année de formation 2027</p><h2 className="mt-2 text-2xl font-bold">Bienvenue à l'IFP</h2><p className="mt-2 max-w-xl text-xs leading-6 text-slate-300">Suivez les inscriptions, les groupes, les présences et les paiements depuis un espace centralisé.</p></div><div className="rounded-xl border border-white/15 bg-white/10 p-4 md:min-w-[220px]"><p className="text-[10px] text-slate-300">Prochaine rentrée prévue</p><p className="mt-1 text-xl font-bold">06 février 2027</p><p className="mt-1 text-[10px] text-[#8be0d7]">Formation de 4 mois</p></div></div></div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((m) => { const Icon = m.icon; return <Panel key={m.label} className="p-5"><div className="flex items-start justify-between"><div><p className="text-xs text-slate-500">{m.label}</p><p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{m.value}</p></div><div className="rounded-xl bg-[#e4f7f5] p-2.5 text-[#148c86]"><Icon size={19}/></div></div><p className="mt-3 text-[10px] text-slate-400">{m.note}</p></Panel>; })}</div>
-    <div className="mt-6 grid gap-5 xl:grid-cols-[1.35fr_.85fr]">
-      <Panel><div className="mb-5 flex items-center justify-between"><div><h3 className="text-sm font-bold">Inscriptions récentes</h3><p className="mt-1 text-[11px] text-slate-400">Derniers étudiants ajoutés</p></div><a href="/students" className="text-[11px] font-semibold text-[#148c86]">Voir tout <ArrowUpRight size={13} className="inline"/></a></div><div className="overflow-x-auto"><table className="w-full min-w-[500px] text-left"><thead><tr className="border-b border-slate-100 text-[10px] uppercase tracking-wider text-slate-400"><th className="pb-3 font-semibold">Étudiant</th><th className="pb-3 font-semibold">Code</th><th className="pb-3 font-semibold">Groupe</th><th className="pb-3 font-semibold">Statut</th></tr></thead><tbody>{demoStudents.slice(0,4).map(s=><tr key={s.id} className="border-b border-slate-50 last:border-0"><td className="py-3"><p className="text-xs font-semibold">{s.first_name} {s.last_name}</p><p className="text-[10px] text-slate-400">{s.email}</p></td><td className="py-3 text-[11px] text-slate-500">{s.student_code}</td><td className="py-3 text-[11px] text-slate-500">{s.group_id === "group-sat" ? "Samedi" : "Dimanche"}</td><td className="py-3"><StatusPill status={s.status}/></td></tr>)}</tbody></table></div></Panel>
-      <Panel><div className="mb-5"><h3 className="text-sm font-bold">Groupes de formation</h3><p className="mt-1 text-[11px] text-slate-400">Capacité indicative</p></div><div className="space-y-4">{demoGroups.map((g,i)=><div key={g.id}><div className="mb-2 flex justify-between"><div><p className="text-xs font-semibold">{g.name}</p><p className="mt-0.5 text-[10px] text-slate-400">{i===0?"Samedi":"Dimanche"}</p></div><span className="text-xs font-semibold">{i===0?"3":"2"} / {g.capacity}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#1dafa9]" style={{width:`${i===0?19:13}%`}}/></div></div>)}</div><a href="/groups" className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[11px] font-semibold text-[#148c86]">Gérer les groupes <ChevronRight size={14}/></a></Panel>
+    <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">{metrics.map((metric) => { const Icon = metric.icon; return <Panel key={metric.label} className="min-w-0 p-4 sm:p-5"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-xs text-slate-500 dark:text-slate-400">{metric.label}</p><p className="mt-2 break-words text-xl font-bold tracking-tight text-slate-900 dark:text-white">{loading ? "—" : metric.value}</p></div><div className={`shrink-0 rounded-xl p-2.5 ${metric.tone === "blue" ? "bg-blue-50 text-blue-600" : metric.tone === "violet" ? "bg-violet-50 text-violet-600" : metric.tone === "amber" ? "bg-amber-50 text-amber-600" : metric.tone === "rose" ? "bg-rose-50 text-rose-600" : metric.tone === "cyan" ? "bg-cyan-50 text-cyan-600" : "bg-[#e4f7f5] text-[#148c86]"}`}><Icon size={18}/></div></div><p className="mt-3 text-[10px] text-slate-400">{metric.note}</p></Panel>; })}</div>
+    <div className="grid gap-5 xl:grid-cols-[1.35fr_.85fr]">
+      <Panel className="min-w-0"><div className="mb-5 flex items-center justify-between"><div><h3 className="text-sm font-bold">Inscriptions récentes</h3><p className="mt-1 text-[11px] text-slate-400">Derniers étudiants ajoutés</p></div><Link to="/students" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#148c86]">Voir tout <ArrowUpRight size={13}/></Link></div>{loading ? <EmptyState title="Chargement des inscriptions" description="Récupération des dossiers étudiants."/> : recentStudents.length === 0 ? <EmptyState title="Aucune inscription" description="Les nouvelles inscriptions apparaîtront ici."/> : <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left"><thead><tr className="border-b border-slate-100 text-[10px] uppercase tracking-wider text-slate-400 dark:border-slate-800"><th className="pb-3 font-semibold">Étudiant</th><th className="pb-3 font-semibold">Code</th><th className="pb-3 font-semibold">Groupe</th><th className="pb-3 font-semibold">Statut</th></tr></thead><tbody>{recentStudents.map((student) => <tr key={student.id} className="border-b border-slate-50 last:border-0 dark:border-slate-800"><td className="py-3"><p className="text-xs font-semibold">{student.first_name} {student.last_name}</p><p className="text-[10px] text-slate-400">{student.email ?? student.phone ?? "—"}</p></td><td className="py-3 text-[11px] text-slate-500">{student.student_code}</td><td className="py-3 text-[11px] text-slate-500">{groups.find((group) => group.id === student.group_id)?.name ?? "Non assigné"}</td><td className="py-3"><StatusPill status={student.status}/></td></tr>)}</tbody></table></div>}</Panel>
+      <Panel className="min-w-0"><div className="mb-5"><h3 className="text-sm font-bold">Capacité des groupes</h3><p className="mt-1 text-[11px] text-slate-400">Étudiants actifs par groupe</p></div>{loading ? <EmptyState title="Chargement des groupes" description="Récupération des effectifs."/> : groupCounts.length === 0 ? <EmptyState title="Aucun groupe" description="Les groupes créés apparaîtront ici."/> : <div className="space-y-5">{groupCounts.map((group) => { const percentage = group.capacity > 0 ? Math.min(100, group.enrolled / group.capacity * 100) : 0; return <div key={group.id}><div className="mb-2 flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{group.name}</p><p className="mt-0.5 text-[10px] text-slate-400">{group.training_day === "saturday" ? "Samedi" : "Dimanche"}</p></div><span className="shrink-0 text-xs font-semibold">{group.enrolled} / {group.capacity}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full bg-[#1dafa9] transition-all" style={{ width: `${percentage}%` }}/></div></div>; })}</div>}<Link to="/groups" className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[11px] font-semibold text-[#148c86] dark:border-slate-800">Gérer les groupes <ChevronRight size={14}/></Link></Panel>
     </div>
-    <div className="mt-5 grid gap-5 md:grid-cols-2">
-      <Panel><div className="mb-4 flex items-center gap-2"><CalendarDays size={17} className="text-[#148c86]"/><h3 className="text-sm font-bold">Prochaines activités</h3></div><div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div className="grid h-10 w-10 place-items-center rounded-lg bg-white text-center"><span className="text-[9px] font-bold text-slate-400">FÉV</span><span className="text-sm font-bold">06</span></div><div className="flex-1"><p className="text-xs font-semibold">Début de la formation</p><p className="mt-1 text-[10px] text-slate-400">Groupe du samedi · Informatique</p></div><StatusPill status="active"/></div><div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div className="grid h-10 w-10 place-items-center rounded-lg bg-white"><Clock3 size={17} className="text-slate-400"/></div><div><p className="text-xs font-semibold">Groupe du dimanche</p><p className="mt-1 text-[10px] text-slate-400">Première séance · 07 février 2027</p></div></div></Panel>
-      <Panel><div className="mb-4 flex items-center gap-2"><Wallet size={17} className="text-[#148c86]"/><h3 className="text-sm font-bold">Rappel financier</h3></div><div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-400">Inscription</p><p className="mt-1 text-lg font-bold">{formatHTG(500)}</p></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-400">Formation</p><p className="mt-1 text-lg font-bold">{formatHTG(2500)}</p></div></div><p className="mt-3 text-[10px] leading-5 text-slate-400">Les chiffres de cette vue sont des exemples de démonstration. Les données réelles apparaîtront après configuration de Supabase.</p></Panel>
+    <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <Panel className="min-w-0"><div className="mb-4 flex items-center gap-2"><CalendarDays size={17} className="text-[#148c86]"/><h3 className="text-sm font-bold">Prochaines activités</h3></div><div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-center dark:bg-slate-700"><span className="text-[9px] font-bold text-slate-400">FÉV</span><span className="text-sm font-bold">06</span></div><div className="min-w-0 flex-1"><p className="text-xs font-semibold">Début de la formation</p><p className="mt-1 text-[10px] text-slate-400">Groupe du samedi · Informatique</p></div><StatusPill status="active"/></div><div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white dark:bg-slate-700"><Clock3 size={17} className="text-slate-400"/></div><div><p className="text-xs font-semibold">Groupe du dimanche</p><p className="mt-1 text-[10px] text-slate-400">Première séance · 07 février 2027</p></div></div></Panel>
+      <Panel className="min-w-0"><div className="mb-4 flex items-center justify-between"><div><div className="flex items-center gap-2"><TrendingUp size={17} className="text-[#148c86]"/><h3 className="text-sm font-bold">Aperçu financier</h3></div><p className="mt-1 text-[11px] text-slate-400">Montants enregistrés dans le système</p></div><Link to="/payments" className="text-[11px] font-semibold text-[#148c86]">Voir les paiements</Link></div><div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/30"><p className="text-[10px] text-emerald-700 dark:text-emerald-300">Reçu</p><p className="mt-1 text-lg font-bold text-emerald-800 dark:text-emerald-200">{loading ? "—" : formatHTG(totalReceived)}</p></div><div className="rounded-xl bg-amber-50 p-3 dark:bg-amber-950/30"><p className="text-[10px] text-amber-700 dark:text-amber-300">Reste estimé</p><p className="mt-1 text-lg font-bold text-amber-800 dark:text-amber-200">{loading ? "—" : formatHTG(outstanding)}</p></div></div><p className="mt-3 text-[10px] leading-5 text-slate-400">Le reste est calculé à partir des frais d'inscription (500 HTG) et de formation (2 500 HTG) par étudiant. Les dépenses ne sont pas encore suivies dans le système.</p></Panel>
     </div>
+    <Panel className="mt-5 min-w-0"><div className="mb-4 flex items-center justify-between"><div><h3 className="text-sm font-bold">Paiements récents</h3><p className="mt-1 text-[11px] text-slate-400">Dernières transactions enregistrées</p></div><Link to="/payments" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#148c86]">Tout voir <ArrowUpRight size={13}/></Link></div>{loading ? <EmptyState title="Chargement des paiements" description="Récupération des transactions."/> : recentPayments.length === 0 ? <EmptyState title="Aucun paiement" description="Les paiements enregistrés apparaîtront ici."/> : <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left"><thead><tr className="border-b border-slate-100 text-[10px] uppercase tracking-wider text-slate-400 dark:border-slate-800"><th className="pb-3 font-semibold">Étudiant</th><th className="pb-3 font-semibold">Type</th><th className="pb-3 font-semibold">Date</th><th className="pb-3 text-right font-semibold">Montant</th></tr></thead><tbody>{recentPayments.map((payment) => <tr key={payment.id} className="border-b border-slate-50 last:border-0 dark:border-slate-800"><td className="py-3 text-xs font-semibold">{paymentNames.get(payment.student_id) ?? "Étudiant inconnu"}</td><td className="py-3 text-xs text-slate-500">{payment.payment_type === "registration" ? "Inscription" : "Formation"}</td><td className="py-3 text-xs text-slate-500">{new Date(`${payment.paid_at}T00:00:00`).toLocaleDateString("fr-FR")}</td><td className="py-3 text-right text-xs font-semibold">{formatHTG(payment.amount)}</td></tr>)}</tbody></table></div>}</Panel>
+    <p className="mt-4 text-right text-[10px] text-slate-400">{demoMode ? "Données de démonstration" : "Données issues de Supabase"}</p>
   </div>;
 }
