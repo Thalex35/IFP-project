@@ -16,15 +16,12 @@ type AuthContextValue = {
   session: Session | null;
   role: StaffRole | null;
   loading: boolean;
-  demoMode: boolean;
-  demoAuthenticated: boolean;
   error: string | null;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const demoMode = import.meta.env.VITE_DEMO_MODE === "true";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -32,13 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<StaffRole | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [demoAuthenticated, setDemoAuthenticated] = useState(false);
 
   useEffect(() => {
-    if (demoMode) {
-      setLoading(false);
-      return;
-    }
     if (!supabase) {
       setLoading(false);
       return;
@@ -65,13 +57,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     setError(null);
-    if (demoMode) {
-      if (email.trim().toLowerCase() !== "demo@ifp.ht" || password !== "ifp-demo-2027") {
-        throw new Error("Identifiants de démonstration invalides.");
-      }
-      setDemoAuthenticated(true);
-      return;
-    }
     if (!supabase || !isSupabaseConfigured) {
       throw new Error("Configurez les variables Supabase dans .env.local avant de vous connecter.");
     }
@@ -89,12 +74,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setSession(null);
     setRole(null);
-    setDemoAuthenticated(false);
   }, []);
 
   const value = useMemo<AuthContextValue>(() => ({
-    user, session, role: demoMode && demoAuthenticated ? "admin" : role, loading, demoMode, demoAuthenticated, error, signIn, signOut,
-  }), [user, session, role, loading, demoAuthenticated, error, signIn, signOut]);
+    user, session, role, loading, error, signIn, signOut,
+  }), [user, session, role, loading, error, signIn, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -44,21 +44,10 @@ npm install
 npm run dev
 ```
 
-## Mode aperçu local
+## Accès à l'application
 
-Pour voir l'interface avant de connecter Supabase, définir dans `.env.local` :
-
-```env
-VITE_DEMO_MODE=true
-```
-
-Identifiants de démonstration :
-- E-mail : `demo@ifp.ht`
-- Mot de passe : `ifp-demo-2027`
-
-Le mode démo utilise des données locales en mémoire. Les changements disparaissent au rechargement et **ne doivent jamais être utilisés en production**.
-
-Pour un vrai environnement, garder `VITE_DEMO_MODE=false`, puis renseigner les variables Supabase.
+L'application n'inclut pas de compte local ni de données de démonstration. La connexion exige un compte du personnel créé dans Supabase Auth et autorisé avec `app_metadata.role`.
+Configurez les variables Supabase avant de démarrer l'application.
 
 ## Connexion Supabase
 
@@ -67,7 +56,7 @@ Pour un vrai environnement, garder `VITE_DEMO_MODE=false`, puis renseigner les v
 3. Renseigner :
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_PUBLISHABLE_KEY`
-4. Appliquer la migration `supabase/migrations/202612260001_initial_ifp_schema.sql` après l'avoir relue.
+4. Appliquer les migrations dans l'ordre des fichiers de `supabase/migrations/`.
 5. Créer les comptes du personnel dans Supabase Auth depuis le Dashboard. L'inscription publique reste désactivée.
 6. Attribuer `app_metadata.role` à chaque compte avec une opération d'administration sécurisée :
    - `admin`
@@ -99,9 +88,9 @@ Après avoir modifié `app_metadata`, renouveler la session/le JWT du compte ava
 | Module | État du starter |
 |---|---|
 | Connexion / rôles | Base Supabase Auth + contrôle de rôle côté client, RLS à appliquer |
-| Tableau de bord | Interface initiale avec données d'exemple |
+| Tableau de bord | Indicateurs et dossiers chargés depuis Supabase |
 | Étudiants | Liste, recherche et formulaire de création connecté à Supabase |
-| Groupes | Page de départ + schéma de données |
+| Groupes | Gestion des groupes, des capacités et des affectations Supabase |
 | Formations / modules / leçons | Page de départ + schéma de données + 5 modules initiaux |
 | Calendrier / séances | Page de départ + schéma de données |
 | Présences | Page de départ + schéma de données |
@@ -118,7 +107,7 @@ Les pages marquées « page de départ » sont des fondations UI, pas des foncti
 ```text
 src/
   components/       # Shell, navigation, login, UI primitives
-  lib/              # Supabase, auth, types, data access, demo data
+  lib/              # Supabase, auth, types, data access, domain helpers
   routes/           # Pages TanStack Router
   styles/           # Tailwind CSS
 supabase/
