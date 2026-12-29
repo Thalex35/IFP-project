@@ -6,10 +6,10 @@ import { Brand } from "@/components/brand";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 export function LoginPage() {
-  const { signIn, demoMode } = useAuth();
+  const { signIn } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState(demoMode ? "demo@ifp.ht" : "");
-  const [password, setPassword] = useState(demoMode ? "ifp-demo-2027" : "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -42,8 +42,7 @@ export function LoginPage() {
             {error && <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
             <button disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#10243b] text-sm font-semibold text-white transition hover:bg-[#193958] disabled:opacity-60">{busy ? "Connexion…" : "Se connecter"} <ArrowRight size={16}/></button>
           </form>
-          {!isSupabaseConfigured && !demoMode && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Supabase n'est pas configuré. Copiez <code>.env.example</code> vers <code>.env.local</code>, puis ajoutez l'URL et la clé publique de votre projet IFP.</div>}
-          {demoMode && <p className="mt-5 rounded-xl bg-teal-50 p-3 text-xs leading-5 text-teal-800">Démo locale : demo@ifp.ht / ifp-demo-2027. Ces identifiants ne sont pas un vrai compte.</p>}
+          {!isSupabaseConfigured && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Supabase n'est pas configuré. Copiez <code>.env.example</code> vers <code>.env.local</code>, puis ajoutez l'URL et la clé publique de votre projet IFP.</div>}
           <p className="mt-8 text-center text-[11px] text-slate-400">Accès réservé au personnel autorisé de l'IFP.</p>
         </div>
       </section>

@@ -3,6 +3,7 @@
 `config.jsonc` configures the local Supabase CLI stack. Its `project_id` identifies this local stack only; it is not the IFP Cloud project reference or credentials.
 
 The initial schema and its starter groups/program are in `migrations/202612260001_initial_ifp_schema.sql`. No separate seed file is configured.
+The subsequent migrations add optional student profile fields and group-capacity checks, program enrollment fee snapshots and payment receipt/idempotency safeguards, then generated group codes and program assignment. The student details, payments, and groups routes require all migrations in timestamp order.
 
 ## Local setup
 

@@ -31,7 +31,7 @@ const pageTitle = (pathname: string) => navSections.flatMap((section) => section
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { user, role, loading, demoMode, demoAuthenticated, signOut } = useAuth();
+  const { user, role, loading, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [dark, setDark] = useState(false);
@@ -52,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (pathname === "/login") return <LoginPage />;
   if (loading) return <div className="grid min-h-screen place-items-center bg-slate-50 text-slate-500">Chargement de votre espace…</div>;
-  const authenticated = demoMode ? demoAuthenticated : Boolean(user && role);
+  const authenticated = Boolean(user && role);
   if (!authenticated) return <LoginPage />;
 
   const sidebar = (
@@ -75,8 +75,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="shrink-0 border-t border-white/10 p-3">
         <Link to="/settings" onClick={() => setMobileOpen(false)} title={sidebarCollapsed ? "Paramètres" : undefined} className={`flex min-h-10 items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] ${sidebarCollapsed ? "justify-center" : ""} ${pathname === "/settings" ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/[.07]"}`}><Settings size={17}/>{!sidebarCollapsed && "Paramètres"}</Link>
         <div className={`mt-3 flex items-center gap-3 rounded-xl bg-white/[.06] p-2 ${sidebarCollapsed ? "justify-center" : "p-3"}`}>
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1dafa9] text-xs font-bold text-[#082238]">{demoMode ? "D" : (user?.email?.[0] ?? "A").toUpperCase()}</div>
-          {!sidebarCollapsed && <><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{demoMode ? "Compte Démo" : user?.email}</p><p className="text-[10px] text-slate-400">{role === "admin" ? "Administrateur" : "Secrétaire"}</p></div><button type="button" title="Déconnexion" onClick={() => void signOut()} className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-white"><LogOut size={16}/></button></>}
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1dafa9] text-xs font-bold text-[#082238]">{(user?.email?.[0] ?? "A").toUpperCase()}</div>
+          {!sidebarCollapsed && <><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{user?.email}</p><p className="text-[10px] text-slate-400">{role === "admin" ? "Administrateur" : "Secrétaire"}</p></div><button type="button" title="Déconnexion" onClick={() => void signOut()} className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-white"><LogOut size={16}/></button></>}
           {sidebarCollapsed && <button type="button" title="Déconnexion" aria-label="Déconnexion" onClick={() => void signOut()} className="sr-only">Déconnexion</button>}
         </div>
       </div>
@@ -96,12 +96,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="min-w-0"><p className="truncate text-[11px] text-slate-400">Institut de Formation Professionnelle</p><p className="truncate text-sm font-semibold text-slate-800 dark:text-white">{pageTitle(pathname)}</p></div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              {demoMode && <span className="hidden rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 sm:inline-flex">MODE DÉMO</span>}
               <Link to="/notifications" aria-label="Notifications" title="Notifications" className="relative rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"><Bell size={17}/></Link>
               <button type="button" className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" title="Changer le thème" aria-label="Changer le thème" onClick={toggleTheme}>{dark ? <Sun size={17}/> : <Moon size={17}/>}</button>
               <div className="relative">
-                <button type="button" onClick={() => setProfileOpen((value) => !value)} aria-expanded={profileOpen} className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#d9f4f1] text-[10px] font-bold text-[#147d78]">{demoMode ? "D" : (user?.email?.[0] ?? "A").toUpperCase()}</span><ChevronDown size={14} className="text-slate-400"/></button>
-                {profileOpen && <><button type="button" aria-label="Fermer le menu du profil" className="fixed inset-0 z-20 cursor-default" onClick={() => setProfileOpen(false)}/><div className="absolute right-0 top-12 z-30 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-[#101e2e]"><p className="truncate text-xs font-semibold">{demoMode ? "Compte Démo" : user?.email}</p><p className="mt-1 text-[10px] text-slate-500">{role === "admin" ? "Administrateur" : "Secrétaire"}</p><Link to="/settings" onClick={() => setProfileOpen(false)} className="mt-3 flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"><Settings size={14}/> Paramètres</Link><button type="button" onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"><LogOut size={14}/> Déconnexion</button></div></>}
+                <button type="button" onClick={() => setProfileOpen((value) => !value)} aria-expanded={profileOpen} className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#d9f4f1] text-[10px] font-bold text-[#147d78]">{(user?.email?.[0] ?? "A").toUpperCase()}</span><ChevronDown size={14} className="text-slate-400"/></button>
+                {profileOpen && <><button type="button" aria-label="Fermer le menu du profil" className="fixed inset-0 z-20 cursor-default" onClick={() => setProfileOpen(false)}/><div className="absolute right-0 top-12 z-30 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-[#101e2e]"><p className="truncate text-xs font-semibold">{user?.email}</p><p className="mt-1 text-[10px] text-slate-500">{role === "admin" ? "Administrateur" : "Secrétaire"}</p><Link to="/settings" onClick={() => setProfileOpen(false)} className="mt-3 flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"><Settings size={14}/> Paramètres</Link><button type="button" onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"><LogOut size={14}/> Déconnexion</button></div></>}
               </div>
             </div>
           </header>

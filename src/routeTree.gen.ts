@@ -21,6 +21,9 @@ import { Route as ProgramsRouteImport } from './routes/programs'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StudentsRouteImport } from './routes/students'
+import { Route as GroupsGroupIdRouteImport } from './routes/groups.$groupId'
+import { Route as StudentsStudentIdRouteImport } from './routes/students.$studentId'
+import { Route as PaymentsPaymentIdReceiptRouteImport } from './routes/payments.$paymentId.receipt'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,34 +85,56 @@ const StudentsRoute = StudentsRouteImport.update({
   path: '/students',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GroupsGroupIdRoute = GroupsGroupIdRouteImport.update({
+  id: '/$groupId',
+  path: '/$groupId',
+  getParentRoute: () => GroupsRoute,
+} as any)
+const StudentsStudentIdRoute = StudentsStudentIdRouteImport.update({
+  id: '/$studentId',
+  path: '/$studentId',
+  getParentRoute: () => StudentsRoute,
+} as any)
+const PaymentsPaymentIdReceiptRoute =
+  PaymentsPaymentIdReceiptRouteImport.update({
+    id: '/$paymentId/receipt',
+    path: '/$paymentId/receipt',
+    getParentRoute: () => PaymentsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/attendance': typeof AttendanceRoute
   '/calendar': typeof CalendarRoute
   '/certificates': typeof CertificatesRoute
-  '/groups': typeof GroupsRoute
+  '/groups': typeof GroupsRouteWithChildren
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
-  '/payments': typeof PaymentsRoute
+  '/payments': typeof PaymentsRouteWithChildren
   '/programs': typeof ProgramsRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
-  '/students': typeof StudentsRoute
+  '/students': typeof StudentsRouteWithChildren
+  '/groups/$groupId': typeof GroupsGroupIdRoute
+  '/students/$studentId': typeof StudentsStudentIdRoute
+  '/payments/$paymentId/receipt': typeof PaymentsPaymentIdReceiptRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/attendance': typeof AttendanceRoute
   '/calendar': typeof CalendarRoute
   '/certificates': typeof CertificatesRoute
-  '/groups': typeof GroupsRoute
+  '/groups': typeof GroupsRouteWithChildren
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
-  '/payments': typeof PaymentsRoute
+  '/payments': typeof PaymentsRouteWithChildren
   '/programs': typeof ProgramsRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
-  '/students': typeof StudentsRoute
+  '/students': typeof StudentsRouteWithChildren
+  '/groups/$groupId': typeof GroupsGroupIdRoute
+  '/students/$studentId': typeof StudentsStudentIdRoute
+  '/payments/$paymentId/receipt': typeof PaymentsPaymentIdReceiptRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -117,14 +142,17 @@ export interface FileRoutesById {
   '/attendance': typeof AttendanceRoute
   '/calendar': typeof CalendarRoute
   '/certificates': typeof CertificatesRoute
-  '/groups': typeof GroupsRoute
+  '/groups': typeof GroupsRouteWithChildren
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
-  '/payments': typeof PaymentsRoute
+  '/payments': typeof PaymentsRouteWithChildren
   '/programs': typeof ProgramsRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
-  '/students': typeof StudentsRoute
+  '/students': typeof StudentsRouteWithChildren
+  '/groups/$groupId': typeof GroupsGroupIdRoute
+  '/students/$studentId': typeof StudentsStudentIdRoute
+  '/payments/$paymentId/receipt': typeof PaymentsPaymentIdReceiptRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +169,9 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/students'
+    | '/groups/$groupId'
+    | '/students/$studentId'
+    | '/payments/$paymentId/receipt'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +186,9 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/students'
+    | '/groups/$groupId'
+    | '/students/$studentId'
+    | '/payments/$paymentId/receipt'
   id:
     | '__root__'
     | '/'
@@ -169,6 +203,9 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/students'
+    | '/groups/$groupId'
+    | '/students/$studentId'
+    | '/payments/$paymentId/receipt'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -176,14 +213,14 @@ export interface RootRouteChildren {
   AttendanceRoute: typeof AttendanceRoute
   CalendarRoute: typeof CalendarRoute
   CertificatesRoute: typeof CertificatesRoute
-  GroupsRoute: typeof GroupsRoute
+  GroupsRoute: typeof GroupsRouteWithChildren
   LoginRoute: typeof LoginRoute
   NotificationsRoute: typeof NotificationsRoute
-  PaymentsRoute: typeof PaymentsRoute
+  PaymentsRoute: typeof PaymentsRouteWithChildren
   ProgramsRoute: typeof ProgramsRoute
   ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRoute
-  StudentsRoute: typeof StudentsRoute
+  StudentsRoute: typeof StudentsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -272,22 +309,78 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/groups/$groupId': {
+      id: '/groups/$groupId'
+      path: '/$groupId'
+      fullPath: '/groups/$groupId'
+      preLoaderRoute: typeof GroupsGroupIdRouteImport
+      parentRoute: typeof GroupsRoute
+    }
+    '/students/$studentId': {
+      id: '/students/$studentId'
+      path: '/$studentId'
+      fullPath: '/students/$studentId'
+      preLoaderRoute: typeof StudentsStudentIdRouteImport
+      parentRoute: typeof StudentsRoute
+    }
+    '/payments/$paymentId/receipt': {
+      id: '/payments/$paymentId/receipt'
+      path: '/$paymentId/receipt'
+      fullPath: '/payments/$paymentId/receipt'
+      preLoaderRoute: typeof PaymentsPaymentIdReceiptRouteImport
+      parentRoute: typeof PaymentsRoute
+    }
   }
 }
+
+interface GroupsRouteChildren {
+  GroupsGroupIdRoute: typeof GroupsGroupIdRoute
+}
+
+const GroupsRouteChildren: GroupsRouteChildren = {
+  GroupsGroupIdRoute: GroupsGroupIdRoute,
+}
+
+const GroupsRouteWithChildren =
+  GroupsRoute._addFileChildren(GroupsRouteChildren)
+
+interface PaymentsRouteChildren {
+  PaymentsPaymentIdReceiptRoute: typeof PaymentsPaymentIdReceiptRoute
+}
+
+const PaymentsRouteChildren: PaymentsRouteChildren = {
+  PaymentsPaymentIdReceiptRoute: PaymentsPaymentIdReceiptRoute,
+}
+
+const PaymentsRouteWithChildren = PaymentsRoute._addFileChildren(
+  PaymentsRouteChildren,
+)
+
+interface StudentsRouteChildren {
+  StudentsStudentIdRoute: typeof StudentsStudentIdRoute
+}
+
+const StudentsRouteChildren: StudentsRouteChildren = {
+  StudentsStudentIdRoute: StudentsStudentIdRoute,
+}
+
+const StudentsRouteWithChildren = StudentsRoute._addFileChildren(
+  StudentsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AttendanceRoute: AttendanceRoute,
   CalendarRoute: CalendarRoute,
   CertificatesRoute: CertificatesRoute,
-  GroupsRoute: GroupsRoute,
+  GroupsRoute: GroupsRouteWithChildren,
   LoginRoute: LoginRoute,
   NotificationsRoute: NotificationsRoute,
-  PaymentsRoute: PaymentsRoute,
+  PaymentsRoute: PaymentsRouteWithChildren,
   ProgramsRoute: ProgramsRoute,
   ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRoute,
-  StudentsRoute: StudentsRoute,
+  StudentsRoute: StudentsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
